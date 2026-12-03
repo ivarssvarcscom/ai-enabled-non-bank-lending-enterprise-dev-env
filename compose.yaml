@@ -1,0 +1,80 @@
+name: fintech-dev-environment
+services:
+  php:
+    build: .
+    ports: ["127.0.0.1:8080:80"]
+    volumes: ["./backend:/app", "vendor:/app/vendor"]
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: postgresql://developer:development@postgres:5432/demo
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: demo
+      POSTGRES_USER: developer
+      POSTGRES_PASSWORD: development
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U developer -d demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  valkey:
+    image: valkey/valkey:8-alpine
+    profiles: [cache]
+  rabbitmq:
+    image: rabbitmq:4-management
+    profiles: [messaging]
+    ports: ["127.0.0.1:15672:15672"]
+    environment:
+      RABBITMQ_DEFAULT_USER: developer
+      RABBITMQ_DEFAULT_PASS: development
+    volumes: ["rabbitmq_data:/var/lib/rabbitmq"]
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    profiles: [ai]
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: ["ollama_data:/root/.ollama"]
+  mailpit:
+    image: ${MAILPIT_IMAGE:-axllent/mailpit:latest}
+    profiles: [integration]
+    ports: ["127.0.0.1:8025:8025"]
+  wiremock:
+    image: wiremock/wiremock:3.13.1
+    profiles: [integration]
+    ports: ["127.0.0.1:8081:8080"]
+    volumes: ["./docker/wiremock:/home/wiremock:ro"]
+  observability:
+    image: ${LGTM_IMAGE:-grafana/otel-lgtm:latest}
+    profiles: [observability]
+    ports: ["127.0.0.1:3000:3000"]
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    profiles: [identity]
+    command: [start-dev]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: developer
+      KC_BOOTSTRAP_ADMIN_PASSWORD: development
+    ports: ["127.0.0.1:8082:8080"]
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    profiles: [storage]
+    command: [server, -s3, -dir=/data]
+    ports: ["127.0.0.1:8333:8333"]
+    volumes: ["storage_data:/data"]
+  frontend:
+    image: node:22-alpine
+    profiles: [frontend]
+    working_dir: /app
+    volumes: ["./frontend:/app"]
+    command: [node, server.mjs]
+    ports: ["127.0.0.1:5173:5173"]
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  ollama_data:
+  storage_data:
+  vendor:

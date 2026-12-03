@@ -1,0 +1,5 @@
+.git
+.env
+backend/vendor
+backend/var
+frontend/node_modules

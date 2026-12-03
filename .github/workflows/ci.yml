@@ -1,0 +1,14 @@
+name: Smoke test
+on: [push, pull_request]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker compose up -d --build
+      - run: sh scripts/smoke-test.sh
+      - if: always()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

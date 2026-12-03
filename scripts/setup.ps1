@@ -1,0 +1,3 @@
+Set-Location (Join-Path $PSScriptRoot "..")
+docker compose up -d --build
+exit $LASTEXITCODE
